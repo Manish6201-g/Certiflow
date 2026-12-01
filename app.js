@@ -177,6 +177,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAuditTable();
   }
 
+  window.CertiFlowAudit = { recordDelivery: recordAuditDelivery };
+
   function updateMatchedRowDeliveryStatus(recordId, status) {
     const rowInput = matchedTableBody.querySelector(`input.row-chk[data-id="${recordId}"]`);
     if (rowInput) {

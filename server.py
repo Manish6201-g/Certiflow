@@ -13,6 +13,7 @@ import time
 import zlib
 import re
 import glob
+import base64
 import zipfile
 import threading
 import difflib
@@ -20,6 +21,8 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.application import MIMEApplication
+from email.mime.image import MIMEImage
+from email.utils import formataddr, make_msgid
 from io import StringIO
 import requests
 from flask import Flask, request, jsonify, send_from_directory, send_file, Response
@@ -1041,6 +1044,7 @@ def api_start_dispatch():
         return jsonify({'error': 'A dispatch job is already running'}), 400
 
     data = request.json or {}
+    creds = load_env_creds()
     user = data.get('gmail_user')
     password = data.get('gmail_password')
     sender_name = data.get('sender_name') or creds.get('DEFAULT_SENDER_NAME', '')
@@ -1048,8 +1052,6 @@ def api_start_dispatch():
     body = data.get('body', '')
     regards = data.get('regards') or creds.get('DEFAULT_REGARDS', '')
     delay = float(data.get('delay', 1.0))
-
-    creds = load_env_creds()
     if not user:
         user = creds.get('GMAIL_USER')
     if not password:
@@ -1099,6 +1101,101 @@ def api_dispatch_control():
         st['should_abort'] = True
         st['is_paused'] = False
     return jsonify({'status': 'ok', 'action': action})
+
+
+def _open_smtp_connection(smtp_cfg):
+    host = (smtp_cfg.get('host') or '').strip()
+    port = int(smtp_cfg.get('port') or 587)
+    user = (smtp_cfg.get('user') or '').strip()
+    pwd = smtp_cfg.get('pass') or ''
+    if host.lower() == 'smtp.gmail.com':
+        pwd = re.sub(r'\s+', '', pwd)
+
+    if port == 465:
+        conn = smtplib.SMTP_SSL(host, port, timeout=25)
+    else:
+        conn = smtplib.SMTP(host, port, timeout=25)
+        conn.ehlo()
+        conn.starttls()
+        conn.ehlo()
+    conn.login(user, pwd)
+    return conn
+
+
+@app.route('/api/test-smtp', methods=['POST'])
+@app.route('/test-smtp', methods=['POST'])
+def api_test_smtp():
+    data = request.json or {}
+    smtp_cfg = data.get('smtp') or {}
+    if not smtp_cfg.get('host') or not smtp_cfg.get('user') or not smtp_cfg.get('pass'):
+        return jsonify({'error': 'host, user and pass are required'}), 400
+    try:
+        with _open_smtp_connection(smtp_cfg) as conn:
+            conn.noop()
+        return jsonify({'ok': True, 'message': 'SMTP connection successful'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/send-email', methods=['POST'])
+@app.route('/send-email', methods=['POST'])
+def api_send_email():
+    data = request.json or {}
+    smtp_cfg = data.get('smtp') or {}
+    to_addr = (data.get('to') or '').strip()
+    subject = (data.get('subject') or '').strip()
+    html_body = data.get('html') or ''
+    attachment_b64 = data.get('attachmentBase64') or ''
+    filename = (data.get('filename') or 'certificate.png').strip()
+
+    if not smtp_cfg or not to_addr or not subject or not attachment_b64:
+        return jsonify({'error': 'Missing required fields'}), 400
+
+    sender_email = ((smtp_cfg.get('fromEmail') or '').strip() or (smtp_cfg.get('user') or '').strip())
+    if not sender_email or '@' not in sender_email:
+        return jsonify({
+            'error': 'Invalid sender: Please provide a valid email address in "From Email" in the SMTP settings.'
+        }), 400
+
+    host_lower = (smtp_cfg.get('host') or '').lower()
+    if ('mailrcld' in host_lower or 'mailercloud' in host_lower) and (
+        sender_email.endswith('@gmail.com') or sender_email.endswith('@googlemail.com')
+    ):
+        return jsonify({
+            'error': 'Mailercloud does not permit sending from @gmail.com addresses. Change SMTP Host to "smtp.gmail.com" and use a Google App Password.'
+        }), 400
+
+    from_name = (smtp_cfg.get('fromName') or '').strip()
+    msg = MIMEMultipart()
+    msg['From'] = formataddr((from_name, sender_email)) if from_name else sender_email
+    msg['To'] = to_addr
+    msg['Subject'] = subject
+    msg_id = make_msgid(domain=sender_email.split('@')[-1] if '@' in sender_email else None)
+    msg['Message-ID'] = msg_id
+    msg['X-Priority'] = '1'
+    msg['X-MSMail-Priority'] = 'High'
+    msg['Importance'] = 'High'
+    msg.attach(MIMEText(html_body, 'html', 'utf-8'))
+
+    try:
+        raw_bytes = base64.b64decode(attachment_b64)
+    except Exception:
+        return jsonify({'error': 'Invalid base64 attachment data'}), 400
+
+    if filename.lower().endswith('.png'):
+        part = MIMEImage(raw_bytes, _subtype='png', name=filename)
+    else:
+        part = MIMEApplication(raw_bytes, Name=filename)
+    part.add_header('Content-Disposition', 'attachment', filename=filename)
+    msg.attach(part)
+
+    try:
+        with _open_smtp_connection(smtp_cfg) as conn:
+            conn.send_message(msg)
+        return jsonify({'ok': True, 'messageId': msg_id})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5050))
