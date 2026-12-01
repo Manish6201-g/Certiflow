@@ -628,7 +628,7 @@ Warm regards,
                 </div>
               </div>
 
-              <!-- Email / SMTP -->
+              <!-- Email / SMTP (Synced with CertiFlow SMTP Settings) -->
               <div class="section">
                 <div class="section-title">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -636,11 +636,54 @@ Warm regards,
                   <span class="smtp-status-badge" id="smtpStatusBadge"></span>
                 </div>
 
-                <div class="btn-group-action" style="margin-top:4px">
-                  <button class="btn btn-outline" id="btnOpenSmtp" type="button">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
-                    Setup SMTP
+                <!-- Shared CertiFlow Gmail SMTP Settings -->
+                <div class="field">
+                  <label for="cg-gmail-sender">Gmail Sender Address</label>
+                  <input type="email" id="cg-gmail-sender" placeholder="your-email@gmail.com" autocomplete="off" />
+                </div>
+
+                <div class="field">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <label for="cg-gmail-password" style="margin-bottom:0;">Gmail App Password</label>
+                    <button type="button" id="cg-toggle-pwd-btn" style="background:none;border:none;color:var(--accent);font-size:11px;font-weight:600;cursor:pointer;">Show</button>
+                  </div>
+                  <input type="password" id="cg-gmail-password" placeholder="16-character Google App Password" autocomplete="new-password" style="font-family:var(--font-mono);" />
+                </div>
+
+                <div class="row" style="margin-bottom:14px;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="cg-sender-name">Sender Display Name</label>
+                    <input type="text" id="cg-sender-name" placeholder="e.g. Event Team" autocomplete="off" />
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="cg-regards">Regards / Sign-off</label>
+                    <input type="text" id="cg-regards" placeholder="e.g. Coordinator" autocomplete="off" />
+                  </div>
+                </div>
+
+                <!-- Test Connection & Advanced Custom SMTP -->
+                <div class="row" style="margin-bottom:12px;">
+                  <button class="btn btn-test" id="cg-btn-test-smtp" type="button" style="flex:1;padding:8px 10px;font-size:12px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Test SMTP
                   </button>
+                  <button class="btn btn-outline" id="btnOpenSmtp" type="button" style="flex:1;padding:8px 10px;font-size:12px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+                    Custom Host/Port
+                  </button>
+                </div>
+
+                <!-- Send 1 Test Email -->
+                <div style="padding:10px;border-radius:var(--radius-md);background:var(--surface2);border:1px solid var(--border);box-shadow:var(--neu-inset-sm);margin-bottom:14px;">
+                  <label for="cg-test-email" style="font-size:11px;text-transform:uppercase;">Send 1 Test Email to Yourself:</label>
+                  <div class="manual-add-row" style="margin-bottom:0;">
+                    <input type="email" id="cg-test-email" placeholder="your-email@gmail.com" autocomplete="off" />
+                    <button class="btn btn-outline" id="cg-btn-send-test" type="button" style="padding:7px 10px;font-size:12px;">✉️ Send Test</button>
+                  </div>
+                  <div id="cg-test-send-status" style="margin-top:6px;font-size:11px;display:none;"></div>
+                </div>
+
+                <div class="btn-group-action" style="margin-top:4px">
                   <button class="btn compose-btn" id="btnOpenCompose" type="button">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     Compose Email

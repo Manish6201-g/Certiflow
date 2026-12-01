@@ -1395,6 +1395,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (serverConfig.regards) {
           regardsInput.value = serverConfig.regards;
         }
+        window.dispatchEvent(new CustomEvent('certiflow:config-loaded', { detail: serverConfig }));
       }
     } catch (e) {
       console.warn('Could not fetch server config:', e);

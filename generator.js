@@ -138,6 +138,24 @@
   const smtpTestResult  = document.getElementById('smtpTestResult');
   const smtpStatusBadge = document.getElementById('smtpStatusBadge');
 
+  // Shared CertiFlow Gmail SMTP Controls inside Certificate Generator
+  const cgGmailSender    = document.getElementById('cg-gmail-sender');
+  const cgGmailPassword  = document.getElementById('cg-gmail-password');
+  const cgTogglePwdBtn   = document.getElementById('cg-toggle-pwd-btn');
+  const cgSenderName     = document.getElementById('cg-sender-name');
+  const cgRegards        = document.getElementById('cg-regards');
+  const cgBtnTestSmtp    = document.getElementById('cg-btn-test-smtp');
+  const cgTestEmail      = document.getElementById('cg-test-email');
+  const cgBtnSendTest    = document.getElementById('cg-btn-send-test');
+  const cgTestSendStatus = document.getElementById('cg-test-send-status');
+
+  // CertiFlow Tab 1 Step 4 Controls (for 2-way live sync)
+  const cfGmailSender   = document.getElementById('gmail-sender');
+  const cfGmailPassword = document.getElementById('gmail-password');
+  const cfSenderName    = document.getElementById('sender-name-input');
+  const cfRegards       = document.getElementById('regards-input');
+  const cfTestEmail     = document.getElementById('test-email-input');
+
   const smtpModal       = document.getElementById('smtpModal');
   const smtpModalClose  = document.getElementById('smtpModalClose');
   const btnOpenSmtp     = document.getElementById('btnOpenSmtp');
@@ -1249,20 +1267,10 @@
     this.value = '';
   });
 
-  // ── SMTP Config ────────────────────────────────────────────────────
-  function loadSmtpFromStorage() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('certgen_smtp') || '{}');
-      if (saved.host)      smtpHost.value      = saved.host;
-      if (saved.port)      smtpPort.value      = saved.port;
-      if (saved.user)      smtpUser.value      = saved.user;
-      if (saved.fromName)  smtpFromName.value  = saved.fromName;
-      if (saved.fromEmail && smtpFromEmail) smtpFromEmail.value = saved.fromEmail;
-      updateSmtpBadge(!!saved.host && !!saved.user);
-    } catch (_) {}
-  }
+  // ── Shared CertiFlow SMTP Config & Bidirectional Sync ──────────────
+  let isSyncingSmtp = false;
 
-  function saveSmtpToStorage() {
+  function persistCertGenSmtp() {
     const cfg = {
       host:      smtpHost.value.trim(),
       port:      smtpPort.value,
@@ -1272,7 +1280,121 @@
     };
     localStorage.setItem('certgen_smtp', JSON.stringify(cfg));
     updateSmtpBadge(!!cfg.host && !!cfg.user);
+  }
+
+  function loadSmtpFromStorage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('certgen_smtp') || '{}');
+      if (saved.host)      smtpHost.value      = saved.host;
+      if (saved.port)      smtpPort.value      = saved.port;
+      if (saved.user)      smtpUser.value      = saved.user;
+      if (saved.fromName)  smtpFromName.value  = saved.fromName;
+      if (saved.fromEmail && smtpFromEmail) smtpFromEmail.value = saved.fromEmail;
+      if (cgGmailSender && saved.user) cgGmailSender.value = saved.user;
+      if (cgSenderName && saved.fromName) cgSenderName.value = saved.fromName;
+      if (cgTestEmail && saved.user && !cgTestEmail.value) cgTestEmail.value = saved.user;
+      updateSmtpBadge(!!saved.host && !!saved.user);
+    } catch (_) {}
+  }
+
+  function saveSmtpToStorage() {
+    persistCertGenSmtp();
+    if (!isSyncingSmtp) {
+      isSyncingSmtp = true;
+      const userVal = smtpUser.value.trim();
+      const passVal = smtpPass.value;
+      const nameVal = smtpFromName.value.trim();
+      if (cgGmailSender) cgGmailSender.value = userVal;
+      if (cgGmailPassword && passVal) cgGmailPassword.value = passVal;
+      if (cgSenderName) cgSenderName.value = nameVal;
+      if (cfGmailSender && userVal) cfGmailSender.value = userVal;
+      if (cfGmailPassword && passVal) cfGmailPassword.value = passVal;
+      if (cfSenderName && nameVal) cfSenderName.value = nameVal;
+      isSyncingSmtp = false;
+    }
     toast('SMTP settings saved', 'success');
+  }
+
+  function pushCgFieldsToAll() {
+    if (isSyncingSmtp) return;
+    isSyncingSmtp = true;
+    const sender = cgGmailSender ? cgGmailSender.value.trim() : '';
+    const pwd    = cgGmailPassword ? cgGmailPassword.value : '';
+    const sname  = cgSenderName ? cgSenderName.value.trim() : '';
+    const reg    = cgRegards ? cgRegards.value.trim() : '';
+    const testTo = cgTestEmail ? cgTestEmail.value.trim() : '';
+
+    // Sync to Tab 1 (CertiFlow)
+    if (cfGmailSender) cfGmailSender.value = sender;
+    if (cfGmailPassword) cfGmailPassword.value = pwd;
+    if (cfSenderName) cfSenderName.value = sname;
+    if (cfRegards) cfRegards.value = reg;
+    if (cfTestEmail && testTo) cfTestEmail.value = testTo;
+
+    // Sync to Generator Advanced Modal (default to Gmail SMTP if host is empty or Gmail)
+    if (!smtpHost.value.trim() || smtpHost.value.trim().toLowerCase() === 'smtp.gmail.com' || sender) {
+      if (!smtpHost.value.trim()) smtpHost.value = 'smtp.gmail.com';
+      if (!smtpPort.value) smtpPort.value = '587';
+    }
+    smtpUser.value = sender;
+    smtpPass.value = pwd;
+    smtpFromName.value = sname;
+    if (smtpFromEmail) smtpFromEmail.value = sender;
+
+    persistCertGenSmtp();
+    isSyncingSmtp = false;
+  }
+
+  function syncSmtpFromCertiFlow(force = false) {
+    if (isSyncingSmtp) return;
+    isSyncingSmtp = true;
+    const cfSenderVal = cfGmailSender?.value?.trim() || '';
+    const cfPwdVal    = cfGmailPassword?.value || '';
+    const cfNameVal   = cfSenderName?.value?.trim() || '';
+    const cfRegVal    = cfRegards?.value?.trim() || '';
+    const cfTestVal   = cfTestEmail?.value?.trim() || cfSenderVal;
+
+    if (cgGmailSender && (force || !cgGmailSender.value)) cgGmailSender.value = cfSenderVal;
+    if (cgGmailPassword && (force || !cgGmailPassword.value)) cgGmailPassword.value = cfPwdVal;
+    if (cgSenderName && (force || !cgSenderName.value)) cgSenderName.value = cfNameVal;
+    if (cgRegards && (force || !cgRegards.value)) cgRegards.value = cfRegVal;
+    if (cgTestEmail && (force || !cgTestEmail.value)) cgTestEmail.value = cfTestVal;
+
+    if ((!smtpHost.value.trim() || force) && cfSenderVal) smtpHost.value = 'smtp.gmail.com';
+    if (!smtpPort.value) smtpPort.value = '587';
+    if (force || !smtpUser.value) smtpUser.value = cfSenderVal;
+    if (smtpFromEmail && (force || !smtpFromEmail.value)) smtpFromEmail.value = cfSenderVal;
+    if (force || !smtpPass.value) smtpPass.value = cfPwdVal;
+    if (force || !smtpFromName.value) smtpFromName.value = cfNameVal;
+
+    persistCertGenSmtp();
+    isSyncingSmtp = false;
+  }
+
+  // Listen for Tab 1 edits -> live sync to Tab 2
+  [cfGmailSender, cfGmailPassword, cfSenderName, cfRegards, cfTestEmail].forEach(el => {
+    if (el) el.addEventListener('input', () => syncSmtpFromCertiFlow(true));
+  });
+
+  // Listen for Tab 2 inline edits -> live sync to Tab 1 + Modal
+  [cgGmailSender, cgGmailPassword, cgSenderName, cgRegards, cgTestEmail].forEach(el => {
+    if (el) el.addEventListener('input', pushCgFieldsToAll);
+  });
+
+  // Sync when server /api/config finishes loading
+  window.addEventListener('certiflow:config-loaded', () => syncSmtpFromCertiFlow(true));
+
+  // Show/Hide Password toggle in Certificate Generator
+  if (cgTogglePwdBtn && cgGmailPassword) {
+    cgTogglePwdBtn.addEventListener('click', () => {
+      if (cgGmailPassword.type === 'password') {
+        cgGmailPassword.type = 'text';
+        cgTogglePwdBtn.textContent = 'Hide';
+      } else {
+        cgGmailPassword.type = 'password';
+        cgTogglePwdBtn.textContent = 'Show';
+      }
+    });
   }
 
   function updateSmtpBadge(configured) {
@@ -1296,14 +1418,15 @@
     });
   }
 
-  btnTestSmtp.addEventListener('click', async () => {
+  async function runSmtpConnectionTest(triggerBtn) {
     const smtp = getSmtpConfig();
-    if (!smtp.host) { toast('Enter SMTP host first', 'warning'); return; }
-    if (!smtp.user) { toast('Enter SMTP username', 'warning'); return; }
-    if (!smtp.pass) { toast('Enter SMTP password', 'warning'); return; }
+    if (!smtp.host) { toast('Enter SMTP host or Gmail address first', 'warning'); return; }
+    if (!smtp.user) { toast('Enter Gmail / SMTP username first', 'warning'); return; }
+    if (!smtp.pass) { toast('Enter Gmail App Password first', 'warning'); return; }
 
-    btnTestSmtp.disabled = true;
-    btnTestSmtp.textContent = 'Testing…';
+    const prevHtml = triggerBtn.innerHTML;
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = 'Testing…';
     smtpTestResult.style.display = 'none';
 
     try {
@@ -1319,28 +1442,112 @@
         smtpTestResult.className = 'smtp-test-result success';
         smtpTestResult.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="2 8 6 12 14 4"/></svg> Connection successful — SMTP is ready`;
         updateSmtpBadge(true);
+        toast('SMTP connection successful!', 'success');
       } else {
         smtpTestResult.className = 'smtp-test-result fail';
         smtpTestResult.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="14" y1="2" x2="2" y2="14"/><line x1="2" y1="2" x2="14" y2="14"/></svg> ${esc(data.error || 'Connection failed')}`;
+        toast(data.error || 'SMTP connection failed', 'warning');
       }
     } catch (err) {
       smtpTestResult.style.display = 'flex';
       smtpTestResult.className = 'smtp-test-result fail';
       smtpTestResult.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="14" y1="2" x2="2" y2="14"/><line x1="2" y1="2" x2="14" y2="14"/></svg> Cannot reach server — please check CertiFlow backend (${esc(err.message)})`;
+      toast('Cannot reach CertiFlow backend', 'warning');
     } finally {
-      btnTestSmtp.disabled = false;
-      btnTestSmtp.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Test Connection`;
+      triggerBtn.disabled = false;
+      triggerBtn.innerHTML = prevHtml;
     }
-  });
+  }
+
+  btnTestSmtp.addEventListener('click', () => runSmtpConnectionTest(btnTestSmtp));
+  if (cgBtnTestSmtp) {
+    cgBtnTestSmtp.addEventListener('click', () => {
+      pushCgFieldsToAll();
+      runSmtpConnectionTest(cgBtnTestSmtp);
+    });
+  }
+
+  if (cgBtnSendTest) {
+    cgBtnSendTest.addEventListener('click', async () => {
+      const targetEmail = cgTestEmail ? cgTestEmail.value.trim() : '';
+      if (!targetEmail) { toast('Enter a test recipient email address', 'warning'); return; }
+      if (!state.image) { toast('Load a certificate template first', 'warning'); return; }
+
+      pushCgFieldsToAll();
+      const smtp = getSmtpConfig();
+      if (!smtp.host || !smtp.user || !smtp.pass) {
+        toast('Enter Gmail Sender Address & App Password first', 'warning');
+        return;
+      }
+
+      cgBtnSendTest.disabled = true;
+      cgBtnSendTest.textContent = 'Sending…';
+      if (cgTestSendStatus) {
+        cgTestSendStatus.style.display = 'block';
+        cgTestSendStatus.innerHTML = '<span style="color:#60a5fa;">Connecting to SMTP and sending test certificate...</span>';
+      }
+
+      try {
+        ensureNameField();
+        const rowIdx = state.previewRowIdx >= 0 ? state.previewRowIdx : 0;
+        let rowData = state.excelData[rowIdx] || {};
+        const customName = (genRecipientName && genRecipientName.value.trim()) || '';
+        const nameKey = state.excelColumns.find(k => k.includes('name')) || 'name';
+        const previewName = customName || rowData[nameKey] || rowData.name || 'Test Recipient';
+        rowData = { ...rowData, [nameKey]: previewName, name: previewName, email: targetEmail };
+
+        const blob = await generateCertBlob(rowData, rowIdx);
+        const base64 = await blobToBase64(blob);
+        const subjectRaw = emailSubject.value.trim() || 'Certificate of Participation';
+        const bodyRaw = emailBody.innerHTML.trim() || 'Hi {{firstName}},<br><br>Please find your certificate attached.<br><br>Warm regards,<br>{{regards}}';
+
+        const subjectFinal = `[TEST] ${applyVariables(subjectRaw, rowData)}`;
+        const bodyFinal = buildEmailHtml(applyVariablesHtml(bodyRaw, rowData));
+        const filename = `${safeName(previewName)}_certificate.png`;
+
+        const res = await fetch(`${API_BASE}/api/send-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            smtp,
+            to: targetEmail,
+            subject: subjectFinal,
+            html: bodyFinal,
+            attachmentBase64: base64,
+            filename,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || res.statusText);
+
+        if (cgTestSendStatus) {
+          cgTestSendStatus.innerHTML = `<span style="color:#34d399;">✅ Test email sent to ${esc(targetEmail)}!</span>`;
+        }
+        toast(`Test certificate sent to ${targetEmail}`, 'success');
+      } catch (err) {
+        if (cgTestSendStatus) {
+          cgTestSendStatus.innerHTML = `<span style="color:#f87171;">❌ ${esc(err.message)}</span>`;
+        }
+        toast(`Test send failed: ${err.message}`, 'warning');
+      } finally {
+        cgBtnSendTest.disabled = false;
+        cgBtnSendTest.textContent = '✉️ Send Test';
+      }
+    });
+  }
 
   function getSmtpConfig() {
+    const fallbackSender = cgGmailSender?.value?.trim() || cfGmailSender?.value?.trim() || '';
+    const fallbackPass   = cgGmailPassword?.value || cfGmailPassword?.value || '';
+    const fallbackName   = cgSenderName?.value?.trim() || cfSenderName?.value?.trim() || '';
+    const hostVal = smtpHost.value.trim() || (fallbackSender ? 'smtp.gmail.com' : '');
     return {
-      host:      smtpHost.value.trim(),
+      host:      hostVal,
       port:      parseInt(smtpPort.value, 10) || 587,
-      user:      smtpUser.value.trim(),
-      pass:      smtpPass.value,
-      fromName:  smtpFromName.value.trim(),
-      fromEmail: smtpFromEmail ? smtpFromEmail.value.trim() : '',
+      user:      smtpUser.value.trim() || fallbackSender,
+      pass:      smtpPass.value || fallbackPass,
+      fromName:  smtpFromName.value.trim() || fallbackName,
+      fromEmail: (smtpFromEmail ? smtpFromEmail.value.trim() : '') || fallbackSender,
     };
   }
 
@@ -1433,7 +1640,7 @@
       varChipsEl.appendChild(hint);
       return;
     }
-    ['firstName', ...cols].forEach(col => {
+    ['firstName', ...cols, 'regards'].filter((v, i, a) => a.indexOf(v) === i).forEach(col => {
       const chip = document.createElement('span');
       chip.className = 'var-chip';
       chip.textContent = `{{${col}}}`;
@@ -1447,9 +1654,10 @@
   }
 
   function applyVariables(template, rowData) {
-    const name  = rowData.name  || '';
-    const email = rowData.email || '';
-    const enriched = { ...rowData, firstName: name.trim().split(/\s+/)[0] || '', name, email };
+    const name    = rowData.name  || '';
+    const email   = rowData.email || '';
+    const regards = (cgRegards && cgRegards.value.trim()) || (cfRegards && cfRegards.value.trim()) || '';
+    const enriched = { ...rowData, firstName: name.trim().split(/\s+/)[0] || '', name, email, regards };
     let result = template;
     for (const [key, val] of Object.entries(enriched)) {
       result = result.replace(new RegExp(`\\{\\{${escapeRegex(key)}\\}\\}`, 'gi'), String(val || ''));
@@ -1462,9 +1670,10 @@
   }
 
   function applyVariablesHtml(htmlTemplate, rowData) {
-    const name  = rowData.name  || '';
-    const email = rowData.email || '';
-    const enriched = { ...rowData, firstName: name.trim().split(/\s+/)[0] || '', name, email };
+    const name    = rowData.name  || '';
+    const email   = rowData.email || '';
+    const regards = (cgRegards && cgRegards.value.trim()) || (cfRegards && cfRegards.value.trim()) || '';
+    const enriched = { ...rowData, firstName: name.trim().split(/\s+/)[0] || '', name, email, regards };
     let result = htmlTemplate;
     for (const [key, val] of Object.entries(enriched)) {
       result = result.replace(new RegExp(`\\{\\{${escapeRegex(key)}\\}\\}`, 'gi'), esc(String(val || '')));
@@ -1785,17 +1994,6 @@
         }, 60);
       });
     });
-  }
-
-  function syncSmtpFromCertiFlow() {
-    const cfSender = document.getElementById('gmail-sender')?.value?.trim();
-    const cfPwd = document.getElementById('gmail-password')?.value?.trim();
-    const cfName = document.getElementById('sender-name-input')?.value?.trim();
-    if (!smtpHost.value && cfSender) smtpHost.value = 'smtp.gmail.com';
-    if (!smtpUser.value && cfSender) smtpUser.value = cfSender;
-    if (!smtpFromEmail.value && cfSender) smtpFromEmail.value = cfSender;
-    if (!smtpPass.value && cfPwd) smtpPass.value = cfPwd;
-    if (!smtpFromName.value && cfName) smtpFromName.value = cfName;
   }
 
   // ── Init ───────────────────────────────────────────────────────────
