@@ -729,20 +729,20 @@ document.addEventListener('DOMContentLoaded', () => {
       const emailClass = !r.email ? 'table-input warning-cell' : 'table-input';
 
       tr.innerHTML = `
-        <td>
-          <input type="checkbox" class="row-chk" data-id="${r.id}" ${r.included ? 'checked' : ''}>
+        <td class="td-select">
+          <input type="checkbox" class="row-chk" data-id="${r.id}" ${r.included ? 'checked' : ''} aria-label="Select ${escapeHtml(r.cert_name || r.pdf_file)}">
         </td>
         <td class="td-file"><span class="file-pill">${r.pdf_file}</span></td>
         <th scope="row" class="td-name" style="color:#60a5fa; font-weight:700;">${escapeHtml(r.cert_name)}</th>
-        <td class="td-name">${escapeHtml(r.sheet_name || '—')}</td>
+        <td class="td-sheet-name">${escapeHtml(r.sheet_name || '—')}</td>
         <td class="td-email">
-          <input type="email" class="${emailClass}" value="${escapeHtml(r.email)}" placeholder="Enter email address" data-id="${r.id}">
+          <input type="email" class="${emailClass}" value="${escapeHtml(r.email)}" placeholder="Enter email address" data-id="${r.id}" aria-label="Email for ${escapeHtml(r.cert_name || r.pdf_file)}">
         </td>
         <td class="td-roll">${escapeHtml(r.extra || '—')}</td>
         <td class="td-status"><span class="${badgeClass}">${badgeLabel}</span></td>
         <td class="td-action">
-          <button class="btn btn-icon btn-preview-pdf" data-file="${r.pdf_file}" title="Preview PDF Certificate">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <button class="btn btn-icon btn-preview-pdf" data-file="${r.pdf_file}" title="Preview PDF Certificate" aria-label="Preview certificate for ${escapeHtml(r.cert_name || r.pdf_file)}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </td>
       `;

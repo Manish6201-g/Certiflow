@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>CertiFlow — Automated Certificate Verification & Dispatch Hub</title>
   <meta name="description" content="Automated certificate verification, reverse font engineering, and bulk email dispatch system.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,10 +114,10 @@
 
             <!-- Google Sheet URL Input -->
             <div style="margin-top: 1rem;">
-              <label for="sheet-url-input" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:0.35rem;">Or Paste Google Sheets Link:</label>
-              <div style="display:flex; gap:0.5rem;">
-                <input type="url" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." style="flex:1; padding:0.5rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-secondary); color:var(--text-primary); font-size:0.85rem;">
-                <button id="fetch-sheet-btn" class="btn btn-secondary" style="white-space:nowrap;">Fetch Sheet</button>
+              <label for="sheet-url-input" class="field-label-caps">Or Paste Google Sheets Link:</label>
+              <div class="input-action-row">
+                <input type="url" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." class="flex-input">
+                <button id="fetch-sheet-btn" class="btn btn-secondary">Fetch Sheet</button>
               </div>
             </div>
 
@@ -176,9 +176,9 @@
               <span class="step-num">3</span>
               <h3 class="step-title">Smart Name Extraction & Auto-Matching</h3>
             </div>
-            <div style="display:flex; gap:0.5rem;">
-              <button id="btn-run-match" class="btn btn-primary" style="padding:0.5rem 1.25rem; font-weight:700;">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <div class="step-actions">
+              <button id="btn-run-match" class="btn btn-primary" style="padding:0.55rem 1.25rem; font-weight:700;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 Analyze PDFs & Match Recipients
               </button>
             </div>
@@ -224,7 +224,7 @@
           </div>
 
           <!-- Interactive Matched Table -->
-          <div class="table-wrapper" id="matched-table-wrapper" style="max-height: 440px; display:none;">
+          <div class="table-wrapper" id="matched-table-wrapper" tabindex="0" role="region" aria-label="Matched Recipients Table" style="max-height: 440px; display:none;">
             <table id="matched-table">
               <thead>
                 <tr>
@@ -291,11 +291,11 @@
               </div>
 
               <!-- Test Send Section -->
-              <div style="background:var(--bg-surface); padding:1rem; border-radius:var(--radius-md); border:1px solid var(--border-color); margin-top:1rem;">
-                <label for="test-email-input" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:0.35rem;">Send 1 Test Email to Yourself:</label>
-                <div style="display:flex; gap:0.5rem;">
-                  <input type="email" id="test-email-input" value="" placeholder="your-email@gmail.com" style="flex:1; padding:0.45rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-secondary); color:var(--text-primary); font-size:0.85rem;">
-                  <button id="btn-send-test" class="btn btn-secondary" style="font-size:0.8rem; white-space:nowrap;">✉️ Send Test</button>
+              <div class="test-send-box">
+                <label for="test-email-input" class="field-label-caps">Send 1 Test Email to Yourself:</label>
+                <div class="input-action-row">
+                  <input type="email" id="test-email-input" value="" placeholder="your-email@gmail.com" class="flex-input">
+                  <button id="btn-send-test" class="btn btn-secondary" style="font-size:0.8rem;">✉️ Send Test</button>
                 </div>
                 <div id="test-send-status" style="margin-top:0.5rem; font-size:0.8rem; display:none;"></div>
               </div>
@@ -304,16 +304,16 @@
             <!-- Column 2: Subject & Body Templates -->
             <div>
               <div class="form-group" style="margin-bottom:1rem;">
-                <label for="email-subject-input" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:0.35rem;">Subject Line</label>
-                <input type="text" id="email-subject-input" value="Certificate of Participation" placeholder="e.g. Certificate of Participation" style="width:100%; padding:0.5rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-secondary); color:var(--text-primary); font-size:0.85rem;">
+                <label for="email-subject-input" class="field-label-caps">Subject Line</label>
+                <input type="text" id="email-subject-input" value="Certificate of Participation" placeholder="e.g. Certificate of Participation" style="width:100%;">
               </div>
 
               <div class="form-group" style="margin-bottom:1rem;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-                  <label for="email-body-input" style="font-size:0.75rem; font-weight:600; text-transform:uppercase; color:var(--text-muted);">Message Body Template</label>
+                <div class="label-between-row">
+                  <label for="email-body-input" class="field-label-caps" style="margin-bottom:0;">Message Body Template</label>
                   <span style="font-size:0.72rem; color:var(--text-muted);">Available tags: <code>{name}</code>, <code>{regards}</code></span>
                 </div>
-                <textarea id="email-body-input" rows="8" style="width:100%; padding:0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-secondary); color:var(--text-primary); font-family:inherit; font-size:0.85rem; line-height:1.5;">Dear {name},
+                <textarea id="email-body-input" rows="8" style="width:100%; line-height:1.5;">Dear {name},
 
 Thank you for your participation.
 
@@ -324,9 +324,9 @@ Warm regards,
               </div>
 
               <!-- Main Dispatch CTA -->
-              <div style="display:flex; justify-content:flex-end; gap:1rem; align-items:center;">
+              <div class="dispatch-cta-row">
                 <span id="ready-to-send-text" style="font-size:0.85rem; color:var(--text-secondary); font-weight:600;">0 recipients selected</span>
-                <button id="btn-dispatch-all" class="btn btn-primary" style="padding:0.75rem 1.75rem; font-size:1rem; font-weight:800; background:linear-gradient(135deg, #10b981, #059669); border:none; box-shadow:0 4px 14px rgba(16, 185, 129, 0.4);">
+                <button id="btn-dispatch-all" class="btn btn-primary btn-dispatch-cta">
                   🚀 Dispatch All Verified Certificates
                 </button>
               </div>
@@ -339,7 +339,7 @@ Warm regards,
           <div class="dispatch-hud">
             <div class="progress-header">
               <span class="progress-title">Live Dispatch Stream</span>
-              <div style="display:flex; gap:0.5rem;">
+              <div class="hud-actions">
                 <button id="hud-pause-btn" class="btn btn-secondary" style="font-size:0.8rem;">⏸️ Pause</button>
                 <button id="hud-abort-btn" class="btn btn-danger" style="font-size:0.8rem; background:rgba(239, 68, 68, 0.2); color:#f87171; border:1px solid rgba(239, 68, 68, 0.4);">🛑 Stop Dispatch</button>
               </div>
@@ -347,7 +347,7 @@ Warm regards,
 
             <!-- Progress Bar -->
             <div>
-              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.4rem;">
+              <div class="progress-meta-row">
                 <span>Progress (<span id="hud-pct-text">0%</span>)</span>
                 <span><span id="hud-current-num">0</span> / <span id="hud-total-num">0</span> emails processed</span>
               </div>
